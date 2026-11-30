@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { analyzeTender, type Analysis } from "./analyze.js";
 import { dedupeLatest } from "./codice.js";
 import { fetchTenderDocs, safeName } from "./docs.js";
-import { walkFeed } from "./feeds.js";
+import { loadArchive, walkFeed } from "./feeds.js";
 import { publicationDate, selectTenders, topicMatch } from "./filter.js";
 import { writeReport, type ResultRow } from "./report.js";
 import type { Source, Tender } from "./types.js";
@@ -67,11 +67,25 @@ async function analyzeCached(t: Tender, i: number, total: number): Promise<Resul
   return { tender: t, publicationDate: publicationDate(t)!, topicReason: topicMatch(t).reason, analysis, warnings };
 }
 
+/**
+ * Entries for one source. If the monthly open-data ZIP was extracted to data/zip/<source>,
+ * read it and walk the live feed only back to the archive's newest entry; else walk the feed.
+ */
+async function loadSource(source: Source, stopBefore: string): Promise<Tender[]> {
+  const dir = join("data/zip", source);
+  if (!existsSync(dir)) return walkFeed(source, stopBefore);
+  const archive = loadArchive(dir, source, stopBefore.slice(0, 10).replace(/-/g, ""));
+  const newest = archive.map((t) => t.updated).sort().at(-1);
+  console.log(`[${source}] archive entries=${archive.length} newest=${newest}`);
+  const live = await walkFeed(source, newest ?? stopBefore);
+  return [...archive, ...live];
+}
+
 async function main() {
   console.log(`Target date ${date}, max ${maxAmount} EUR (without VAT)`);
   const stopBefore = dayBefore(date);
   const sources: Source[] = ["placsp", "aggregated", "minor"];
-  const all = (await Promise.all(sources.map((s) => walkFeed(s, stopBefore)))).flat();
+  const all = (await Promise.all(sources.map((s) => loadSource(s, stopBefore)))).flat();
   const tenders = dedupeLatest(all);
   const { selected, discarded } = selectTenders(tenders, date, maxAmount);
   console.log(`Parsed ${tenders.length} tenders; selected ${selected.length}; discarded ${discarded.length}`);

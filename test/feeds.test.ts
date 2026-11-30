@@ -43,6 +43,20 @@ test("walkFeed stops after the page older than stopBefore", async () => {
   assert.deepEqual(out.map((t) => t.id), ["a", "b", "c", "d", "e"]);
 });
 
+test("loadArchive reads atom files from sinceDay on", async () => {
+  const { writeFileSync } = await import("node:fs");
+  const { loadArchive } = await import("../src/feeds.js");
+  const dir = mkdtempSync(join(tmpdir(), "arch-"));
+  writeFileSync(join(dir, "feed_20261120_100000.atom"), page(null, entry("old", "2026-11-20T10:00:00.000+01:00")));
+  writeFileSync(join(dir, "feed_20261123_100000_2.atom"), page(null, entry("x", "2026-11-23T10:00:00.000+01:00")));
+  writeFileSync(join(dir, "feed_20261125_100000.atom"), page(null, entry("y", "2026-11-25T10:00:00.000+01:00")));
+  writeFileSync(join(dir, "feed.atom"), page(null, entry("z", "2026-11-29T10:00:00.000+01:00")));
+  writeFileSync(join(dir, "notes.txt"), "ignore");
+  const out = loadArchive(dir, "placsp", "20261123");
+  assert.deepEqual(out.map((t) => t.id).sort(), ["x", "y", "z"]);
+  assert.ok(out.every((t) => t.source === "placsp"));
+});
+
 test("walkFeed uses cache for paginated pages", async () => {
   const cacheDir = mkdtempSync(join(tmpdir(), "feeds-"));
   await walkFeed("placsp", "2026-11-23T00:00:00", { cacheDir, ...fakeFetch() });

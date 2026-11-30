@@ -1,26 +1,42 @@
 import type { Tender } from "./types.js";
 
-/** CPV prefixes for software development / programming / web / data services. */
-const DEV_CPV_PREFIXES = ["7221", "7222", "7223", "7224", "7225", "7226", "72413", "7231", "7232"];
+/**
+ * IT services CPV (72*) count on their own, except these prefixes, which are
+ * quality assurance (often misused), internet access, networks and audit.
+ */
+const NON_SOFTWARE_72_PREFIXES = ["72225", "7241", "727", "728"];
 
-/** Title terms that on their own indicate web/software/AI scope (normalized, whole word). */
+/** Title terms that on their own indicate web/software/AI scope (normalized, whole word; regex allowed). */
 const STRONG_TERMS = [
-  "software", "aplicacion", "aplicaciones", "app", "apps", "web", "portal", "sede electronica",
-  "inteligencia artificial", "ia", "machine learning", "chatbot", "programacion",
-  "sistema de informacion", "sistemas de informacion", "plataforma digital", "plataforma tecnologica",
+  "software", "programari", "aplicacion", "aplicaciones", "aplicatiu", "aplicativo", "app", "apps", "web",
+  "portal", "sede electronica", "inteligencia artificial", "intel·ligencia artificial", "ia", "machine learning",
+  "chatbot", "saas", "programa informatico", "sistema de informacion", "sistemas de informacion",
+  "plataforma digital", "plataforma tecnologica", "licencias? de (software|usuario)",
 ];
 
-/** Title terms that count only together with an IT CPV (72* or 48*). */
-const WEAK_TERMS = ["desarrollo", "implantacion", "mantenimiento", "evolutivo", "plataforma", "datos", "digitalizacion"];
+/** Title terms that count only together with a software/IT CPV (48*, 302*). */
+const WEAK_TERMS = [
+  "desarrollo", "implantacion", "mantenimiento", "evolutivo", "plataforma", "datos", "programa",
+  "licencia", "licencias", "llicencia", "llicencies", "suscripcion", "suscripciones", "subscripcio",
+];
 
-/** Out-of-scope categories; excluded unless a strong term or desarrollo/implantacion is present. */
+/** Hardware and non-IT uses of IT words: always excluded. */
+const HARD_EXCLUDE = [
+  "suministro de equipos", "equipos informaticos", "ordenadores", "portatiles", "monitores", "camara",
+  "almacenamiento", "equipamiento", "equipament", "estaciones de trabajo", "sensores", "formacion", "curso",
+  "cursos", "charlas", "talleres", "revista", "revistas", "difundir", "difusion", "publicidad", "campana",
+  "proteccion de datos", "promocional", "audiovisuales", "edicion digital", "espectaculo", "espectaculos",
+  "programacion navidena", "representacion", "representaciones", "proteccion radiologica",
+];
+
+/** Out-of-scope IT categories: excluded unless the title also says desarrollo/implantacion. */
 const OUT_OF_SCOPE = [
-  "licencia", "licencias", "suministro de equipos", "ordenadores", "ciberseguridad", "hosting",
-  "alojamiento", "cloud", "microinformatica", "microinformatico",
+  "ciberseguridad", "pentesting", "firewall", "hosting", "alojamiento", "microinformatica", "microinformatico",
 ];
 
 export function normalize(s: string): string {
-  return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  // Apostrophes/acute marks used as apostrophes (Catalan "d´equipament") become word breaks.
+  return s.replace(/[´'’`]/g, " ").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
 function findTerm(text: string, terms: string[]): string | null {
@@ -43,14 +59,16 @@ export function topicMatch(t: Tender): { match: boolean; reason: string } {
   const strong = findTerm(title, STRONG_TERMS);
   const devVerb = findTerm(title, ["desarrollo", "implantacion"]);
 
+  const hard = findTerm(title, HARD_EXCLUDE);
+  if (hard) return { match: false, reason: `excluded: ${hard}` };
   const out = findTerm(title, OUT_OF_SCOPE);
-  if (out && !strong && !devVerb) return { match: false, reason: `excluded: ${out}` };
+  if (out && !devVerb) return { match: false, reason: `excluded: ${out}` };
 
-  const devCpv = t.cpvs.find((c) => DEV_CPV_PREFIXES.some((p) => c.startsWith(p)));
-  if (devCpv) return { match: true, reason: `cpv ${devCpv}` };
+  const cpv72 = t.cpvs.find((c) => c.startsWith("72") && !NON_SOFTWARE_72_PREFIXES.some((p) => c.startsWith(p)));
+  if (cpv72) return { match: true, reason: `cpv ${cpv72}` };
   if (strong) return { match: true, reason: `title: ${strong}` };
 
-  const itCpv = t.cpvs.find((c) => c.startsWith("72") || c.startsWith("48"));
+  const itCpv = t.cpvs.find((c) => c.startsWith("48") || c.startsWith("302"));
   const weak = findTerm(title, WEAK_TERMS);
   if (itCpv && weak) return { match: true, reason: `cpv ${itCpv} + title: ${weak}` };
 

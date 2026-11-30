@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseFeed } from "./codice.js";
 import type { Source, Tender } from "./types.js";
@@ -12,7 +12,22 @@ export const FEEDS: Record<Source, string> = {
     "https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_1143/contratosMenoresPerfilesContratantes.atom",
 };
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Parse every .atom file of an extracted monthly open-data ZIP whose name carries a date
+ * >= sinceDay ("YYYYMMDD"), plus the undated base file. Returns all entries, not deduped.
+ */
+export function loadArchive(dir: string, source: Source, sinceDay: string): Tender[] {
+  const out: Tender[] = [];
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith(".atom")) continue;
+    const day = name.match(/_(\d{8})_\d{6}(?:_\d+)?\.atom$/)?.[1];
+    if (day && day < sinceDay) continue;
+    out.push(...parseFeed(readFileSync(join(dir, name), "utf8"), source).entries);
+  }
+  return out;
+}
+
+const sleep =(ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function defaultFetchText(url: string): Promise<string> {
   let lastErr: unknown;

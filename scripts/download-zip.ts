@@ -1,0 +1,12 @@
+import { createWriteStream, mkdirSync } from "node:fs";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+const [url, out] = process.argv.slice(2) as [string, string];
+mkdirSync("data/zip", { recursive: true });
+const res = await fetch(url);
+if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+let n = 0, last = 0;
+const body = Readable.fromWeb(res.body as any);
+body.on("data", (c: Buffer) => { n += c.length; if (n - last > 20e6) { last = n; console.log(`${(n / 1e6).toFixed(0)} MB`); } });
+await pipeline(body, createWriteStream(out));
+console.log(`done ${(n / 1e6).toFixed(1)} MB -> ${out}`);

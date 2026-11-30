@@ -39,6 +39,17 @@ for (const [title, cpvs] of [
   ["Servicio de chatbot", []],
   ["Servicios varios", ["72212000"]],
   ["Implantación de plataforma", ["72000000"]],
+  ["Adquisición de licencias Microsoft", ["48000000"]],
+  ["Contratación de las licencias de software de servidor para el backup", ["30200000", "48000000"]],
+  ["Contrato mixto de suministro en modalidad SAAS de la aplicación de gestión de recursos humanos", ["48450000"]],
+  ["Mantenimiento de suscripciones Microsoft Office 365", ["72513000"]],
+  ["Suscripción de licencias Microsoft", ["30230000"]],
+  ["Contracte de subministrament consistent en la subscripció de llicencies del programari BIMcollab", ["48000000"]],
+  ["Subscripció del programa de control estadístic Celus", ["48610000"]],
+  ["Servicios de integración del PACS del Hospital con el VNA corporativo", ["72000000"]],
+  ["Servicio de mejora de gestión de proyectos en Clarity PPM", ["72600000"]],
+  ["Gestión de datos aplicativo SILOE 2025", []],
+  ["Suministro de 25 licencias de usuario adicionales de RedTrust", []],
 ] as [string, string[]][]) {
   test(`topicMatch true: ${title} ${cpvs.join(",")}`, () => {
     assert.equal(topicMatch(makeTender({ title, cpvs })).match, true);
@@ -48,8 +59,26 @@ for (const [title, cpvs] of [
 for (const [title, cpvs] of [
   ["Suministro de material de guía y medios audiovisuales", ["39000000"]],
   ["Obras de mejora en el museo", ["45000000"]],
-  ["Adquisición de licencias Microsoft", ["48000000"]],
   ["Servicio de ciberseguridad", ["72000000"]],
+  ["Diseño gráfico de la programación navideña 2026", ["79341000"]],
+  ["Representación de seis espectáculos artísticos recogidos en la programación", ["92312130"]],
+  ["Suministro De Monitores Con Cámara Web Integrada Para El Ministerio De Cultura", ["30231000"]],
+  ["Contratación de servicios de pentesting sobre sistemas, aplicaciones, servicios web", ["72000000"]],
+  ["Suministro de ampliación almacenamiento informático para el Servicio de Salud Mental (software)", ["30200000"]],
+  ["Subministrament d´equipament informàtic i llicència d´Autocad LT.", ["30200000", "72268000", "48000000"]],
+  ["Composición de la edición digital del original Enseñia: Inteligencia Artificial Generativa", ["79970000"]],
+  ["Suscripción a la Revista de Contabilidad y Tributación, acceso a la aplicación", []],
+  ["Servicio de formación en el manejo de equipos de diagnosis, software de mantenimiento", []],
+  ["Curso Brocade Sannav Management Portal.", []],
+  ["El suministro de dos estaciones de trabajo orientadas al desarrollo de inteligencia artificial", []],
+  ["Difundir y dar a conocer las ayudas, Consejería de Transformación Digital e Inteligencia Artificial", []],
+  ["Arrendamiento de sensores para monitoreo medioambiental con software", []],
+  ["2026/043208 Consultoría Protección de datos", ["72000000"]],
+  ["Contrato menor Servicios de Edición Material Promocional 2802", ["72413000"]],
+  ["Servicios de digitalización de materiales audiovisuales", ["72000000"]],
+  ["Servicio de Protección radiológica y garantía de calidad", ["72225000"]],
+  ["Londres - Linea Internet Fibra y Firewall Protección de Red", ["72411000", "48732000"]],
+  ["Licencia de uso común especial de la caseta municipal para fiesta de nochevieja 2026", []],
 ] as [string, string[]][]) {
   test(`topicMatch false: ${title}`, () => {
     assert.equal(topicMatch(makeTender({ title, cpvs })).match, false);
