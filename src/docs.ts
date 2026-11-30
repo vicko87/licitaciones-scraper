@@ -35,12 +35,15 @@ const isPdf = (contentType: string, bytes: Uint8Array) =>
 
 export const safeName = (s: string) => s.replace(/[^\w.-]+/g, "_");
 
+/** Unique, filesystem-safe cache key: file numbers are reused across authorities, atom ids are not. */
+export const cacheKey = (t: Tender) => safeName(`${t.source}-${t.id.split("/").pop() || t.id}`);
+
 /** Download and extract PCAP and PPT documents of a tender. Never throws. */
 export async function fetchTenderDocs(
   t: Tender,
   opts: { dir?: string; fetchBytes?: typeof defaultFetchBytes } = {},
 ): Promise<DocText[]> {
-  const dir = join(opts.dir ?? "data/docs", safeName(t.fileNumber || t.id));
+  const dir = join(opts.dir ?? "data/docs", cacheKey(t));
   const fetchBytes = opts.fetchBytes ?? defaultFetchBytes;
   mkdirSync(dir, { recursive: true });
   const counters: Record<string, number> = {};

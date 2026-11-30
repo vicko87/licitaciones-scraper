@@ -20,11 +20,19 @@ const WEAK_TERMS = [
   "licencia", "licencias", "llicencia", "llicencies", "suscripcion", "suscripciones", "subscripcio",
 ];
 
-/** Hardware and non-IT uses of IT words: always excluded. */
-const HARD_EXCLUDE = [
+/** Hardware: always excluded. */
+const HARDWARE = [
   "suministro de equipos", "equipos informaticos", "ordenadores", "portatiles", "monitores", "camara",
-  "almacenamiento", "equipamiento", "equipament", "estaciones de trabajo", "sensores", "formacion", "curso",
-  "cursos", "charlas", "talleres", "revista", "revistas", "difundir", "difusion", "publicidad", "campana",
+  "almacenamiento", "equipamiento", "equipament", "estaciones de trabajo", "sensores",
+];
+
+/**
+ * Non-IT uses of IT words (training, advertising, culture, legal). Excluded unless the title
+ * says desarrollo/implantacion and the tender is clearly software (CPV 72* or a strong term).
+ */
+const NON_IT_CONTEXT = [
+  "formacion", "curso", "cursos", "charlas", "talleres", "revista", "revistas", "difundir", "difusion",
+  "campana de publicidad", "publicidad institucional", "servicios de publicidad", "campana",
   "proteccion de datos", "promocional", "audiovisuales", "edicion digital", "espectaculo", "espectaculos",
   "programacion navidena", "representacion", "representaciones", "proteccion radiologica",
 ];
@@ -46,25 +54,34 @@ function findTerm(text: string, terms: string[]): string | null {
   return null;
 }
 
-/** Earliest DOC_CN issue date; else earliest non-PIN notice; else null. */
+/**
+ * Earliest DOC_CN issue date. Only aggregated-platform entries and minor contracts, which may
+ * lack DOC_CN, fall back to the earliest non-PIN notice; main-feed entries without DOC_CN are
+ * awards/extensions, not calls for tenders.
+ */
 export function publicationDate(t: Tender): string | null {
   const earliest = (dates: string[]) => (dates.length ? [...dates].sort()[0]! : null);
   const cn = t.notices.filter((n) => n.type === "DOC_CN").map((n) => n.issueDate);
   if (cn.length) return earliest(cn);
+  if (t.source === "placsp") return null;
   return earliest(t.notices.filter((n) => n.type !== "DOC_PIN").map((n) => n.issueDate));
 }
 
 export function topicMatch(t: Tender): { match: boolean; reason: string } {
-  const title = normalize(t.title);
+  // "procedimiento negociado sin publicidad" is procedure wording, not an advertising service.
+  const title = normalize(t.title).replace(/sin publicidad/g, " ");
   const strong = findTerm(title, STRONG_TERMS);
   const devVerb = findTerm(title, ["desarrollo", "implantacion"]);
 
-  const hard = findTerm(title, HARD_EXCLUDE);
+  const cpv72 = t.cpvs.find((c) => c.startsWith("72") && !NON_SOFTWARE_72_PREFIXES.some((p) => c.startsWith(p)));
+
+  const hard = findTerm(title, HARDWARE);
   if (hard) return { match: false, reason: `excluded: ${hard}` };
+  const nonIt = findTerm(title, NON_IT_CONTEXT);
+  if (nonIt && !(devVerb && (cpv72 || strong))) return { match: false, reason: `excluded: ${nonIt}` };
   const out = findTerm(title, OUT_OF_SCOPE);
   if (out && !devVerb) return { match: false, reason: `excluded: ${out}` };
 
-  const cpv72 = t.cpvs.find((c) => c.startsWith("72") && !NON_SOFTWARE_72_PREFIXES.some((p) => c.startsWith(p)));
   if (cpv72) return { match: true, reason: `cpv ${cpv72}` };
   if (strong) return { match: true, reason: `title: ${strong}` };
 
@@ -94,7 +111,8 @@ export function selectTenders(
       continue;
     }
     if (pub !== date) continue;
-    if (!topicMatch(t).match) discarded.push({ tender: t, reason: "off-topic" });
+    const topic = topicMatch(t);
+    if (!topic.match) discarded.push({ tender: t, reason: `off-topic (${topic.reason})` });
     else if (t.amountWithoutVat === null) discarded.push({ tender: t, reason: "amount missing" });
     else if (t.amountWithoutVat >= maxAmount) discarded.push({ tender: t, reason: "amount >= max" });
     else selected.push(t);

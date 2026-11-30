@@ -24,7 +24,7 @@ test("publicationDate prefers earliest DOC_CN", () => {
 });
 
 test("publicationDate ignores DOC_PIN", () => {
-  const t = makeTender({ notices: [N("DOC_PIN", "2026-11-01"), N("DOC_CD", "2026-11-24")] });
+  const t = makeTender({ source: "aggregated", notices: [N("DOC_PIN", "2026-11-01"), N("DOC_CD", "2026-11-24")] });
   assert.equal(publicationDate(t), "2026-11-24");
 });
 
@@ -85,6 +85,39 @@ for (const [title, cpvs] of [
   });
 }
 
+test("topicMatch: 'procedimiento negociado sin publicidad' does not exclude", () => {
+  const t = makeTender({
+    title: "Servicio de soporte y mantenimiento de la plataforma EDITRAN, mediante procedimiento negociado sin publicidad",
+    cpvs: ["72267100"],
+  });
+  assert.equal(topicMatch(t).match, true);
+});
+
+test("topicMatch: development of a training web platform is in scope", () => {
+  const t = makeTender({ title: "Desarrollo de plataforma web de formación", cpvs: ["72212000"] });
+  assert.equal(topicMatch(t).match, true);
+});
+
+test("topicMatch: IA word boundary without exclude terms", () => {
+  assert.equal(topicMatch(makeTender({ title: "Suministro de materias primas para la media maratón" })).match, false);
+});
+
+test("publicationDate: main feed requires DOC_CN", () => {
+  const t = makeTender({ source: "placsp", notices: [N("DOC_CAN_ADJ", "2026-11-24")] });
+  assert.equal(publicationDate(t), null);
+});
+
+test("publicationDate: aggregated feed falls back to other notices", () => {
+  const t = makeTender({ source: "aggregated", notices: [N("DOC_CAN_ADJ", "2026-11-24")] });
+  assert.equal(publicationDate(t), "2026-11-24");
+});
+
+test("selectTenders off-topic reason carries the rule", () => {
+  const t = makeTender({ title: "Obras de mejora en el museo", cpvs: ["45000000"] });
+  const { discarded } = selectTenders([t], "2026-11-24", 70000);
+  assert.equal(discarded[0]?.reason, "off-topic (no IT cpv or term)");
+});
+
 test("selectTenders amount boundaries", () => {
   const a = makeTender({ amountWithoutVat: 69999.99 });
   const b = makeTender({ amountWithoutVat: 70000 });
@@ -93,12 +126,6 @@ test("selectTenders amount boundaries", () => {
   assert.deepEqual(selected.map((t) => t.id), [a.id]);
   assert.equal(discarded.find((d) => d.tender.id === b.id)?.reason, "amount >= max");
   assert.equal(discarded.find((d) => d.tender.id === c.id)?.reason, "amount missing");
-});
-
-test("selectTenders marks off-topic", () => {
-  const t = makeTender({ title: "Obras de mejora en el museo", cpvs: ["45000000"] });
-  const { discarded } = selectTenders([t], "2026-11-24", 70000);
-  assert.equal(discarded[0]?.reason, "off-topic");
 });
 
 test("selectTenders ignores other dates", () => {

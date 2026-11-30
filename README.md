@@ -33,6 +33,19 @@ npm start -- --date 2026-11-24 --max 70000 --concurrency 3
 
 CLI flags override `.env` values.
 
+## Monthly archives (recommended)
+
+On weekdays each live feed page covers only ~1.5 h, so walking back several days takes dozens of 10–15 MB pages. PLACSP also publishes each month as a ZIP of the same ATOM files. If `data/zip/<source>/` exists, the loader reads the archive files dated from the day before the target date on (plus the undated base file), then walks the live feed only back to the archive's newest entry.
+
+```bash
+npx tsx scripts/download-zip.ts "https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3_202611.zip" data/zip/placsp-202611.zip
+npx tsx scripts/download-zip.ts "https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_1044/PlataformasAgregadasSinMenores_202611.zip" data/zip/aggregated-202611.zip
+npx tsx scripts/download-zip.ts "https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_1143/contratosMenoresPerfilesContratantes_202611.zip" data/zip/minor-202611.zip
+for s in placsp aggregated minor; do mkdir -p data/zip/$s && unzip -oq data/zip/$s-202611.zip -d data/zip/$s; done
+```
+
+Replace `202611` with the target date's `YYYYMM`. Without `data/zip/<source>/` the loader falls back to the live walk. A stale archive is still correct (the live walk fills the gap) but slower. To preview the selection without running the agent: `npx tsx scripts/preview.ts 2026-11-24`.
+
 ## Outputs
 
 | File | Content |

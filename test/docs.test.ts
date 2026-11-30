@@ -45,6 +45,14 @@ test("fetchTenderDocs handles html response", async () => {
   assert.deepEqual(out[0]!.pages, []);
 });
 
+test("cacheKey differs for tenders sharing a file number", async () => {
+  const { cacheKey } = await import("../src/docs.js");
+  const a = { ...tender, id: "https://contrataciondelestado.es/sindicacion/licitacionesPerfilContratante/111", fileNumber: "1/2026" };
+  const b = { ...tender, id: "https://contrataciondelestado.es/sindicacion/licitacionesPerfilContratante/222", fileNumber: "1/2026" };
+  assert.notEqual(cacheKey(a), cacheKey(b));
+  assert.match(cacheKey(a), /^[\w.-]+$/);
+});
+
 test("fetchTenderDocs handles 404", async () => {
   const dir = mkdtempSync(join(tmpdir(), "docs-"));
   const out = await fetchTenderDocs(tender, {

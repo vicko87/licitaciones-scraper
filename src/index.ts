@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { analyzeTender, type Analysis } from "./analyze.js";
 import { dedupeLatest } from "./codice.js";
-import { fetchTenderDocs, safeName } from "./docs.js";
+import { cacheKey, fetchTenderDocs } from "./docs.js";
 import { loadArchive, walkFeed } from "./feeds.js";
 import { publicationDate, selectTenders, topicMatch } from "./filter.js";
 import { writeReport, type ResultRow } from "./report.js";
@@ -45,7 +45,7 @@ async function pool<T, R>(items: T[], n: number, fn: (item: T, i: number) => Pro
 async function analyzeCached(t: Tender, i: number, total: number): Promise<ResultRow> {
   const cacheDir = "data/analysis";
   mkdirSync(cacheDir, { recursive: true });
-  const cacheFile = join(cacheDir, `${safeName(t.fileNumber || t.id)}.json`);
+  const cacheFile = join(cacheDir, `${cacheKey(t)}.json`);
   const warnings: string[] = [];
   let analysis: Analysis | null = null;
 
