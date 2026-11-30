@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+import { parseFeed } from "../src/codice.js";
+import { fetchTenderDocs } from "../src/docs.js";
+import { analyzeTender } from "../src/analyze.js";
+const t = parseFeed(readFileSync("test/fixtures/feed-sample.atom", "utf8"), "placsp").entries[0]!;
+const docs = await fetchTenderDocs(t);
+console.log(docs.map((d) => ({ kind: d.doc.kind, pages: d.pages.length, scanned: d.scannedPages.length, error: d.error })));
+const t0 = Date.now();
+const r = await analyzeTender(t, docs);
+console.log(`took ${Math.round((Date.now() - t0) / 1000)}s`);
+console.log(JSON.stringify(r, null, 2));
