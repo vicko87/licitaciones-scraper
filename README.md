@@ -1,5 +1,8 @@
 # IT Tenders Scraper
 
+- **Visual explanation of the pipeline:** https://claude.ai/artifact/H6rJgtwtebBgLy2dXN8PLv
+- **Result for 2026-11-24:** [out/tenders-2026-11-24.md](out/tenders-2026-11-24.md)
+
 Lists every Spanish public tender published on a given date about **web development, software or AI** with a base budget below a threshold (default: 2026-11-24, < €70,000 without VAT), and extracts four blocks from its tender documents (PCAP/PPT):
 
 - **What they ask for** — object and work, 3–4 lines
